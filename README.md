@@ -52,7 +52,7 @@ Users can navigate through 20 messages, select a random message, or open a speci
 <hr>
 ## 📸 Project Preview
 
-![Project Screenshot](images/Screenshot%202026-12-28%20at%2018.23.50.png)
+![20 Reasons Love Message Box](https://raw.githubusercontent.com/pritamguptz/20-Reasons-Love-Message-Box/main/Screenshot%202026-12-28%20at%2018.23.50.png)
 
 ## Hardware Components
 
