@@ -1,0 +1,439 @@
+
+#include <Wire.h>
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <Adafruit_ST7789.h>
+#include <avr/pgmspace.h>
+#include <string.h>
+
+// ======================================
+// HARDWARE CONFIGURATION
+// ======================================
+
+// OLED
+#define OLED_ADDRESS 0x3C
+
+// TFT ST7789 170 x 320
+#define TFT_CS 10
+#define TFT_DC 8
+#define TFT_RST 7
+
+// Buttons
+#define BTN_NEXT 2
+#define BTN_PREV 3
+#define BTN_RANDOM 4
+#define BTN_SPECIAL 5
+
+// Buzzer
+#define BUZZER 6
+
+// ======================================
+// DISPLAY OBJECTS
+// ======================================
+
+Adafruit_SSD1306 oled(128, 64, &Wire, -1);
+
+Adafruit_ST7789 tft(TFT_CS, TFT_DC, TFT_RST);
+
+// ======================================
+// MESSAGES IN FLASH MEMORY
+// ======================================
+
+const char r0[] PROGMEM = "You make me smile.";
+const char r1[] PROGMEM = "You complete my world.";
+const char r2[] PROGMEM = "You are my favourite.";
+const char r3[] PROGMEM = "Your smile is magic.";
+const char r4[] PROGMEM = "You are my sunshine.";
+const char r5[] PROGMEM = "My heart chooses you.";
+const char r6[] PROGMEM = "You make life special.";
+const char r7[] PROGMEM = "Life is better with you.";
+const char r8[] PROGMEM = "You are my happiness.";
+const char r9[] PROGMEM = "Love feels natural.";
+const char r10[] PROGMEM = "You make me happy.";
+const char r11[] PROGMEM = "You make life beautiful.";
+const char r12[] PROGMEM = "You understand me.";
+const char r13[] PROGMEM = "You are always special.";
+const char r14[] PROGMEM = "You are my best part.";
+const char r15[] PROGMEM = "Our story is beautiful.";
+const char r16[] PROGMEM = "You are my safe place.";
+const char r17[] PROGMEM = "You inspire my dreams.";
+const char r18[] PROGMEM = "You bring me joy.";
+const char r19[] PROGMEM = "I choose you every day.";
+
+const char* const reasons[20] PROGMEM = {
+r0, r1, r2, r3, r4,
+r5, r6, r7, r8, r9,
+r10, r11, r12, r13, r14,
+r15, r16, r17, r18, r19
+};
+
+// Small SRAM message buffer
+char message[32];
+
+int currentIndex = 0;
+
+// ======================================
+// LOAD MESSAGE FROM FLASH
+// ======================================
+
+void loadMessage() {
+strcpy_P(
+message,
+(PGM_P)pgm_read_ptr(&reasons[currentIndex])
+);
+}
+
+// ======================================
+// BUZZER
+// ======================================
+
+void beep() {
+tone(BUZZER, 1500, 120);
+}
+
+// ======================================
+// BUTTON DETECTION
+// ======================================
+
+bool buttonPressed(int pin) {
+
+if (digitalRead(pin) == LOW) {
+
+delay(40);
+
+if (digitalRead(pin) == LOW) {
+
+while (digitalRead(pin) == LOW) {
+delay(5);
+}
+
+return true;
+}
+}
+
+return false;
+}
+
+// ======================================
+// OLED WELCOME
+// ======================================
+
+void showWelcomeOLED() {
+
+oled.clearDisplay();
+oled.setTextColor(SSD1306_WHITE);
+
+oled.setTextSize(2);
+oled.setCursor(5, 5);
+oled.println(F("WELCOME"));
+
+oled.setTextSize(1);
+oled.setCursor(10, 35);
+oled.println(F("20 REASONS"));
+
+oled.setCursor(10, 48);
+oled.println(F("WHY I LOVE YOU"));
+
+oled.display();
+}
+
+// ======================================
+// TFT WELCOME
+// ======================================
+
+void showWelcomeTFT() {
+
+tft.fillScreen(ST77XX_BLACK);
+
+tft.drawRect(2, 2, 166, 316, ST77XX_MAGENTA);
+
+tft.setTextWrap(false);
+tft.setTextSize(2);
+
+tft.setTextColor(ST77XX_CYAN);
+tft.setCursor(14, 85);
+tft.println(F("WELCOME"));
+
+tft.setTextColor(ST77XX_YELLOW);
+tft.setCursor(14, 135);
+tft.println(F("20 REASONS"));
+
+tft.setTextColor(ST77XX_WHITE);
+tft.setCursor(14, 185);
+tft.println(F("WHY I LOVE"));
+
+tft.setCursor(14, 215);
+tft.println(F("YOU"));
+
+tft.setTextSize(1);
+tft.setTextColor(ST77XX_MAGENTA);
+tft.setCursor(14, 280);
+tft.println(F("PRESS NEXT"));
+}
+
+// ======================================
+// OLED MESSAGE DISPLAY
+// ======================================
+
+void showMessageOLED() {
+
+oled.clearDisplay();
+
+oled.setTextColor(SSD1306_WHITE);
+oled.setTextSize(1);
+oled.setTextWrap(true);
+
+oled.setCursor(0, 0);
+oled.println(F("LOVE REASONS"));
+
+oled.drawLine(0, 12, 127, 12, SSD1306_WHITE);
+
+oled.setCursor(0, 20);
+oled.print(F("Reason "));
+oled.print(currentIndex + 1);
+oled.println(F("/20"));
+
+oled.setCursor(0, 38);
+oled.println(message);
+
+oled.display();
+}
+
+// ======================================
+// TFT MANUAL WORD WRAPPING
+// ======================================
+
+void drawWrappedMessage() {
+
+const uint8_t MAX_CHARS = 12;
+
+uint8_t start = 0;
+uint8_t length = strlen(message);
+uint8_t line = 0;
+
+const int16_t startY = 135;
+const int16_t lineHeight = 32;
+
+tft.setTextSize(2);
+tft.setTextWrap(false);
+tft.setTextColor(ST77XX_WHITE);
+
+while (start < length && line < 5) {
+
+uint8_t end = start;
+uint8_t count = 0;
+uint8_t lastSpace = 255;
+
+while (end < length && count < MAX_CHARS) {
+
+if (message[end] == ' ') {
+lastSpace = end;
+}
+
+end++;
+count++;
+}
+
+// Break at a word boundary when possible
+if (end < length && lastSpace != 255 &&
+lastSpace > start) {
+end = lastSpace;
+}
+
+char saved = message[end];
+message[end] = '\0';
+
+tft.setCursor(10, startY + line * lineHeight);
+tft.print(message + start);
+
+message[end] = saved;
+
+start = end;
+
+// Skip spaces before next line
+while (start < length && message[start] == ' ') {
+start++;
+}
+
+line++;
+}
+}
+
+// ======================================
+// TFT MESSAGE DISPLAY
+// ======================================
+
+void showMessageTFT() {
+
+tft.fillScreen(ST77XX_BLACK);
+
+tft.drawRect(2, 2, 166, 316, ST77XX_MAGENTA);
+
+// Heading
+tft.setTextWrap(false);
+tft.setTextSize(2);
+tft.setTextColor(ST77XX_CYAN);
+
+tft.setCursor(10, 20);
+tft.println(F("LOVE"));
+
+tft.setCursor(10, 45);
+tft.println(F("REASON"));
+
+tft.drawLine(10, 78, 160, 78, ST77XX_WHITE);
+
+// Reason number
+tft.setTextColor(ST77XX_YELLOW);
+tft.setTextSize(2);
+
+tft.setCursor(10, 95);
+tft.print(F("NO. "));
+tft.println(currentIndex + 1);
+
+// Message with controlled line spacing
+drawWrappedMessage();
+
+// Footer
+tft.setTextSize(1);
+tft.setTextColor(ST77XX_MAGENTA);
+
+tft.setCursor(10, 290);
+tft.println(F("20 REASONS"));
+}
+
+// ======================================
+// BOTH DISPLAYS
+// ======================================
+
+void showMessage() {
+
+loadMessage();
+
+showMessageOLED();
+showMessageTFT();
+
+Serial.print(F("REASON "));
+Serial.print(currentIndex + 1);
+Serial.print(F(": "));
+Serial.println(message);
+}
+
+// ======================================
+// SPECIAL MESSAGE
+// ======================================
+
+void showSpecial() {
+
+oled.clearDisplay();
+oled.setTextColor(SSD1306_WHITE);
+
+oled.setTextSize(2);
+oled.setCursor(10, 10);
+oled.println(F("SPECIAL"));
+
+oled.setTextSize(1);
+oled.setCursor(10, 40);
+oled.println(F("YOU ARE AMAZING!"));
+
+oled.display();
+
+tft.fillScreen(ST77XX_BLACK);
+tft.drawRect(2, 2, 166, 316, ST77XX_YELLOW);
+
+tft.setTextWrap(false);
+tft.setTextSize(2);
+
+tft.setTextColor(ST77XX_YELLOW);
+tft.setCursor(15, 100);
+tft.println(F("SPECIAL"));
+
+tft.setTextColor(ST77XX_MAGENTA);
+tft.setCursor(15, 145);
+tft.println(F("MESSAGE"));
+
+tft.setTextColor(ST77XX_WHITE);
+tft.setCursor(15, 210);
+tft.println(F("YOU ARE"));
+
+tft.setCursor(15, 240);
+tft.println(F("AMAZING!"));
+
+Serial.println(F("SPECIAL MESSAGE"));
+}
+
+// ======================================
+// SETUP
+// ======================================
+
+void setup() {
+
+Serial.begin(9600);
+Wire.begin();
+
+pinMode(BTN_NEXT, INPUT_PULLUP);
+pinMode(BTN_PREV, INPUT_PULLUP);
+pinMode(BTN_RANDOM, INPUT_PULLUP);
+pinMode(BTN_SPECIAL, INPUT_PULLUP);
+
+pinMode(BUZZER, OUTPUT);
+
+Serial.println(F("STARTING OLED..."));
+
+if (!oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
+Serial.println(F("OLED FAILED"));
+while (1) {}
+}
+
+Serial.println(F("OLED FOUND"));
+
+Serial.println(F("STARTING TFT..."));
+
+tft.init(170, 320);
+tft.setRotation(0);
+
+Serial.println(F("TFT INITIALIZED"));
+Serial.println(F("MESSAGE BOX READY"));
+
+randomSeed(analogRead(A0));
+
+showWelcomeOLED();
+showWelcomeTFT();
+}
+
+// ======================================
+// MAIN LOOP
+// ======================================
+
+void loop() {
+
+if (buttonPressed(BTN_NEXT)) {
+
+currentIndex = (currentIndex + 1) % 20;
+
+beep();
+showMessage();
+}
+
+if (buttonPressed(BTN_PREV)) {
+
+currentIndex = (currentIndex + 19) % 20;
+
+beep();
+showMessage();
+}
+
+if (buttonPressed(BTN_RANDOM)) {
+
+currentIndex = random(0, 20);
+
+beep();
+showMessage();
+}
+
+if (buttonPressed(BTN_SPECIAL)) {
+
+beep();
+showSpecial();
+}
+}
