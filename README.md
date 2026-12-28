@@ -49,6 +49,11 @@ Users can navigate through 20 messages, select a random message, or open a speci
 | 18 | You inspire my dreams. |
 | 19 | You bring me joy. |
 | 20 | I choose you every day. |
+<hr>
+## 📸 Project Preview
+
+![Project Screenshot](images/Screenshot%202026-12-28%20at%2018.23.50.png)
+
 ## Hardware Components
 
 | Component | Specification |
